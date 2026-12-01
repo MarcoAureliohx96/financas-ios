@@ -7,6 +7,8 @@ build/
 
 # NUNCA versionar: contém a chave secreta da Pluggy
 pluggy.config.json
+# anotação pessoal de status
+ONDE-PARAMOS.md
 # extratos baixados contêm seus lançamentos reais
 extratos/
 *.ofx
