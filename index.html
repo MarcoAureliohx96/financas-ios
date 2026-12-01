@@ -236,6 +236,138 @@ main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 main{padding-top:max(16px,calc(env(safe-area-inset-top) + 8px))}
 .sync{top:max(8px,calc(env(safe-area-inset-top) + 2px))}
 @media(min-width:900px){main{padding-top:28px}}
+
+/* ===================================================================
+   v6 — tema escuro de alto contraste
+   Preto puro, um único acento neon, superfícies chapadas sem borda,
+   pílulas com o item ativo em branco sólido e navegação flutuante.
+   Vem por último de propósito: só redefine aparência, não estrutura.
+   =================================================================== */
+
+:root{
+ --lime:#d0fb3f;      /* acento único */
+ --onlime:#0b0f05;    /* texto sobre o acento */
+ --r:24px;
+}
+
+/* --- Paleta escura (padrão no celular) --- */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+ --bg:#000;--card:#161616;--card2:#242424;--ink:#fff;--mut:#8e8e93;--line:#2a2a2a;
+ --pri:var(--lime);--pri2:#b8e635;--priS:#1d2410;--onpri:var(--onlime);
+ --pos:#d0fb3f;--neg:#ff5c5c;--warn:#ffb020;--warnS:#2a2008;--negS:#2b1414;--posS:#1d2410;--sh:none;
+}}
+:root[data-theme=dark]{
+ --bg:#000;--card:#161616;--card2:#242424;--ink:#fff;--mut:#8e8e93;--line:#2a2a2a;
+ --pri:var(--lime);--pri2:#b8e635;--priS:#1d2410;--onpri:var(--onlime);
+ --pos:#d0fb3f;--neg:#ff5c5c;--warn:#ffb020;--warnS:#2a2008;--negS:#2b1414;--posS:#1d2410;--sh:none;
+}
+/* --- Mesma linguagem, versão clara (o seletor de tema continua valendo) --- */
+:root[data-theme=light]{
+ --bg:#f2f2f4;--card:#fff;--card2:#ebebef;--ink:#0b0b0c;--mut:#6b6b70;--line:#e3e3e8;
+ --pri:#111;--pri2:#000;--priS:#ededf1;--onpri:#fff;--sh:none;
+}
+
+/* --- Superfícies: chapadas, sem borda, sem vidro --- */
+.card{background:var(--card);border:0;border-radius:var(--r);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+@media(hover:hover){.card:hover{transform:none;box-shadow:none}}
+.side{background:var(--card)!important;backdrop-filter:none;-webkit-backdrop-filter:none;border-right:0}
+
+/* Aurora só atrás do topo, bem discreta (no claro, nenhuma) */
+.bgfx i{filter:blur(90px);opacity:.22;width:60vmax;height:38vmax;border-radius:50%}
+.bgfx i:nth-child(1){background:#ff3b6b;left:-10vmax;top:-20vmax}
+.bgfx i:nth-child(2){background:#4b7bff;right:-12vmax;top:-24vmax;opacity:.18}
+.bgfx i:nth-child(3){background:#ff9f1a;left:30vw;top:-18vmax;bottom:auto;opacity:.12}
+:root[data-theme=light] .bgfx{display:none}
+
+/* --- Tipografia: títulos brancos, grandes, sem gradiente --- */
+h2{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--ink);
+ font-size:clamp(30px,8vw,38px);font-weight:800;letter-spacing:-1px;margin:4px 0 18px}
+h3{font-size:16px;font-weight:700;letter-spacing:-.2px}
+.sm{font-size:13px}
+.mut{color:var(--mut)}
+
+/* --- Destaque principal: preto com número enorme, sem gradiente colorido --- */
+.hero{background:var(--card);box-shadow:none;border-radius:26px;padding:22px;color:var(--ink)!important}
+.hero::before{display:none}
+.hero .amt{font-weight:800;letter-spacing:-2px}
+.hero .lock,.hero .sub span{background:var(--card2)!important;color:var(--mut)}
+.spark,.spdot{color:var(--lime)}
+.spark path{fill-opacity:.07}
+:root[data-theme=light] .spark,:root[data-theme=light] .spdot{color:var(--ink)}
+:root[data-theme=light] .spdot{background:var(--ink);box-shadow:0 0 0 5px rgba(0,0,0,.1)}
+.spdot{background:var(--lime);box-shadow:0 0 0 5px rgba(208,251,63,.18)}
+
+/* --- KPIs chapados, sem gradiente --- */
+.kpis>.kpi{background:var(--card)!important;border-radius:20px;padding:14px 12px}
+.kpis .sm{font-size:12px;line-height:1.3}
+.kpi b{font-weight:800}
+
+/* --- Botões: acento sólido, sem brilho deslizante --- */
+.btn{border-radius:99px;border:1px solid var(--line);background:transparent;padding:10px 18px;font-weight:600}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--onpri)!important;box-shadow:none}
+.btn.pri::after{display:none}
+.btn.danger{border-color:var(--neg);color:var(--neg);background:transparent}
+.btn.sm{padding:7px 14px;font-size:13px}
+.btn:active{transform:scale(.96)}
+
+/* --- Chips: contorno fino; ativo em branco sólido --- */
+.chipb{border-radius:99px;background:transparent;border:1px solid var(--line);padding:10px 18px}
+.chipb:hover{transform:none;background:var(--card2)}
+.chipb.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip{border-radius:99px;font-size:12px;padding:3px 10px}
+
+/* --- Segmentado em pílula: trilho escuro, selecionado branco --- */
+.seg{background:var(--card2);border:0;border-radius:99px;padding:4px;gap:0}
+.seg label{border-radius:99px;padding:11px 4px;font-weight:600;color:var(--mut)}
+.seg input:checked+span{background:var(--ink);color:var(--bg);border-radius:99px;padding:11px 4px;margin:-11px -4px;font-weight:700}
+
+/* --- Campos --- */
+input,select,textarea{background:var(--card2);border:1px solid transparent;border-radius:14px;padding:13px 14px}
+select{padding-left:11px;padding-right:11px;text-overflow:ellipsis}
+input:focus,select:focus,textarea:focus{border-color:var(--pri)}
+label{font-size:13px;font-weight:500;text-transform:none}
+
+/* --- Listas: ícone redondo, sem divisória dura --- */
+.ico{border-radius:50%;box-shadow:none;background:var(--card2)}
+.item{border-bottom:1px solid var(--line);border-radius:14px}
+@media(hover:hover){.item:hover{background:var(--card2)}.item:hover .ico{transform:none}}
+.bar{background:var(--card2)}
+
+/* --- Navegação flutuante em pílula --- */
+.bottom{border:0;background:rgba(32,32,32,.82);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);
+ border-radius:99px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.5);left:16px;right:16px}
+.bottom a{border-radius:99px;padding:8px 0;color:var(--mut)}
+.bottom a.on{background:rgba(255,255,255,.10);color:var(--lime)}
+:root[data-theme=light] .bottom{background:rgba(255,255,255,.9);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+:root[data-theme=light] .bottom a.on{background:var(--card2);color:var(--ink)}
+
+/* --- Botão de ação: círculo do acento --- */
+.fab{background:var(--pri)!important;color:var(--onpri);box-shadow:none;animation:none}
+@media(hover:hover){.fab:hover{transform:scale(1.06);rotate:0deg}}
+
+/* --- Cartão de crédito: superfície escura, sem brilho --- */
+.ccard{background:var(--card);box-shadow:none;border-radius:24px;color:var(--ink)}
+.ccard::before{display:none}
+.ccard .big{font-weight:800;letter-spacing:-1px}
+/* o anel e a barra do cartão vêm com #fff embutido no HTML */
+.ccard .ring circle:not(.trk){stroke:var(--lime)!important}
+.ccard .bar{background:var(--card2)!important}
+.ccard .bar i{background:var(--lime)!important}
+
+/* --- Modal --- */
+.sheet{background:var(--card);border-radius:28px 28px 0 0}
+@media(min-width:700px){.sheet{border-radius:28px}}
+.ov{background:rgba(0,0,0,.6)}
+
+/* --- Menu lateral (desktop) --- */
+@media(min-width:900px){
+ .side a{border-radius:99px}
+ .side a.on{background:var(--ink)!important;color:var(--bg)!important;box-shadow:none}
+ .side a:hover{transform:none;background:var(--card2)}
+}
+
+/* --- Abertura: preta, sem gradiente colorido --- */
+#splash{background:var(--bg);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -625,7 +757,7 @@ function vSettings(){const s=S.settings;
  return`<h2>⚙️ Ajustes</h2>
  ${USER?`<div class="card"><h3>☁️ Conta</h3><div>Entrou como <b>${esc(USER?USER.email:'')}</b></div><p class="sm mut">Seus dados ficam na sua conta (nuvem) e aparecem iguais no PC e no iPhone.</p><div class="row wrap"><button class="btn" data-act="sync">↻ Sincronizar agora</button><button class="btn" data-act="pwd">Alterar senha</button><button class="btn danger" data-act="logout">Sair</button></div></div>`:`<div class="card"><h3>💻 Modo local</h3><p class="sm mut">Sem login: os dados ficam só neste navegador deste aparelho. PC e iPhone não sincronizam; use o backup abaixo para levar os dados de um para o outro.</p></div>`}
  <div class="card"><h3>🎨 Aparência</h3><label>Tema</label><div class="chips">${[['auto','🌗 Automático'],['light','☀️ Claro'],['dark','🌙 Escuro']].map(([v,l])=>`<button type="button" class="chipb ${s.theme===v?'on':''}" data-act="theme" data-v="${v}">${l}</button>`).join('')}</div>
- <label>Cor do app</label><div class="row" style="gap:10px;flex-wrap:wrap">${Object.entries(AC).map(([k,c])=>`<button type="button" class="dot ${(s.accent||'teal')===k?'on':''}" style="background:${c||'#0f766e'}" data-act="accent" data-v="${k}" aria-label="Cor ${k}"></button>`).join('')}</div></div>
+ <label>Cor do app</label><div class="row" style="gap:10px;flex-wrap:wrap">${Object.entries(AC).map(([k,c])=>`<button type="button" class="dot ${(s.accent||'teal')===k?'on':''}" style="background:${c||'var(--lime)'}" data-act="accent" data-v="${k}" aria-label="Cor ${k}"></button>`).join('')}</div></div>
  <div class="card"><h3>🔒 Privacidade</h3><div class="row sp" style="padding:6px 0"><div><b>Ocultar valores</b><div class="sm mut">Borra os números na tela</div></div><label class="sw"><input type="checkbox" data-act="hide" ${s.hide?'checked':''}><i></i></label></div>
  <div class="row sp" style="padding:8px 0"><div><b>PIN neste aparelho</b><div class="sm mut">${pinGet()?'Ativo':'Desativado'}</div></div><div class="row"><button class="btn sm" data-act="pin">${pinGet()?'Alterar':'Definir'}</button>${pinGet()?'<button class="btn sm" data-act="lock">Bloquear</button>':''}</div></div>
  <p class="sm mut">O PIN é só uma trava de tela deste aparelho; não criptografa os dados. Esqueceu? Use “Esqueci o PIN” na tela de bloqueio.</p></div>
