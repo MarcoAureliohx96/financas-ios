@@ -4,3 +4,9 @@ ios/
 build/
 *.ipa
 .DS_Store
+
+# NUNCA versionar: contém a chave secreta da Pluggy
+pluggy.config.json
+# extratos baixados contêm seus lançamentos reais
+extratos/
+*.ofx

@@ -1,0 +1,8 @@
+{
+  "_leia": "Copie este arquivo para pluggy.config.json e preencha. O pluggy.config.json está no .gitignore e nunca é enviado ao GitHub.",
+  "_onde_pegar_credenciais": "dashboard.pluggy.ai > Aplicações > sua aplicação. O Client Secret aparece uma única vez, quando é gerado.",
+  "_onde_pegar_itemids": "dashboard.pluggy.ai > sua aplicação > Demo > Itens Conectados. Um id por banco conectado.",
+  "clientId": "",
+  "clientSecret": "",
+  "itemIds": []
+}
