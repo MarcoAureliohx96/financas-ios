@@ -67,7 +67,9 @@ function lerConfig() {
   }
   let cfg;
   try {
-    cfg = JSON.parse(fs.readFileSync(p, 'utf8'));
+    // replace(/^﻿/) remove o BOM: o Bloco de Notas do Windows grava
+    // essa marca invisível no começo do arquivo e o JSON.parse rejeita.
+    cfg = JSON.parse(fs.readFileSync(p, 'utf8').replace(/^﻿/, ''));
   } catch (e) {
     console.error('pluggy.config.json não é um JSON válido: ' + e.message);
     process.exit(1);
