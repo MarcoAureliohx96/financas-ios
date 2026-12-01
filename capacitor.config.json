@@ -1,0 +1,8 @@
+{
+  "appId": "com.exemplo.financas",
+  "appName": "Finanças",
+  "webDir": "www",
+  "ios": {
+    "backgroundColor": "#0f766e"
+  }
+}

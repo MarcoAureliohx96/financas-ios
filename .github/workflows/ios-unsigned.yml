@@ -1,0 +1,58 @@
+name: iOS — gerar IPA sem assinatura
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Capacitor 8 exige Xcode 26 ou mais novo
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Preparar www/
+        run: node scripts/prepare-www.js
+
+      - name: Criar projeto iOS
+        run: npx cap add ios
+
+      # Gera ícone/splash a partir de assets/. Se falhar, o app sai com o ícone padrão.
+      - name: Gerar ícones e splash
+        continue-on-error: true
+        run: npx capacitor-assets generate --ios
+
+      - name: Sincronizar
+        run: npx cap sync ios
+
+      - name: Compilar (archive sem assinatura)
+        run: |
+          set -eo pipefail
+          if [ -d ios/App/App.xcworkspace ]; then TARGET=(-workspace ios/App/App.xcworkspace); else TARGET=(-project ios/App/App.xcodeproj); fi
+          xcodebuild "${TARGET[@]}" -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            clean archive
+
+      - name: Empacotar .ipa
+        run: |
+          set -eo pipefail
+          mkdir -p Payload
+          cp -R build/App.xcarchive/Products/Applications/App.app Payload/
+          zip -qry Financas-unsigned.ipa Payload
+          ls -la Financas-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Financas-unsigned-ipa
+          path: Financas-unsigned.ipa
