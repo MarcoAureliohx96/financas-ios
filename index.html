@@ -779,7 +779,23 @@ function loadDemo(){S=defaults();const a1={id:uid(),name:'Conta Principal',bank:
  S.goals.push({id:uid(),name:'Reserva de emergência',icon:'🛟',target:3000000,deadline:null,contribs:[{id:uid(),date:T(),amount:500000}]});
  S.recurring.push({id:uid(),desc:'Aluguel',amount:150000,kind:'exp',cat:'mora',account:a1.id,card:null,day:6,start:ym,end:null,lastGen:ym});
  log('Dados de exemplo carregados')}
-function download(name,text,type='application/json'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+/* O WKWebView do iOS ignora o atributo "download" em blob URLs: o clique não gera arquivo
+   nenhum e falha em silêncio. Então tentamos a folha de compartilhamento nativa primeiro
+   (Salvar em Arquivos, Mail, AirDrop…) e só caímos no link quando ela não existe. */
+async function download(name,text,type='application/json'){
+ let file=null;try{file=new File([text],name,{type})}catch(e){}
+ if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:name});return}
+  catch(e){if(e&&e.name==='AbortError')return}}
+ const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(!isIOS){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);return}
+ modal({title:name,
+  body:`<p class="sm mut" style="margin-top:0">Este aparelho não deixou salvar o arquivo direto. Copie o conteúdo abaixo e guarde num app de notas, no e-mail ou no Arquivos.</p><textarea id="dlTxt" rows="8" readonly style="font-family:ui-monospace,monospace;font-size:12px">${esc(text)}</textarea>`,
+  extra:'<button class="btn pri" type="button" id="dlCopy">Copiar</button>',
+  onOpen:f=>{f.querySelector('#dlCopy').onclick=async()=>{const t=f.querySelector('#dlTxt');t.focus();t.select();t.setSelectionRange(0,text.length);
+   let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(e){try{ok=document.execCommand('copy')}catch(e2){}}
+   toast(ok?'Copiado':'Não consegui copiar; selecione o texto e copie manualmente')}}})}
 const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 function exportCsv(list,name){const head=['data','tipo','descricao','categoria','conta_ou_cartao','parcela','valor'];
  const rows=list.map(t=>[t.date,t.kind==='inc'?'receita':t.kind==='exp'?'despesa':'transferencia',t.desc,cat(t.cat).name,t.kind==='transfer'?`${acc(t.account)?.name}→${acc(t.toAccount)?.name}`:srcName(t),t.inst?`${t.inst.i}/${t.inst.n}`:'',((t.kind==='inc'?1:-1)*t.amount/100).toFixed(2).replace('.',',')]);
