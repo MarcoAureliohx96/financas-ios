@@ -3,6 +3,6 @@
 // quem protege os dados é o login + as regras do banco (schema.sql). NUNCA coloque aqui
 // a chave "secret" nem "service_role".
 window.FIN_CONFIG = {
-  url: "",   // ex.: "https://abcdefghijk.supabase.co"
-  key: ""    // ex.: "sb_publishable_..."
+  url: "https://rrxxfcfiddpoecvhbjtb.supabase.co",
+  key: "sb_publishable_ThBUHaQoLN2K2Y14OLbqlQ_w-4hc07s"
 };
