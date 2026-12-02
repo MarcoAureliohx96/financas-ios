@@ -36,3 +36,9 @@ create policy fd_update on public.finance_data for update to authenticated
   with check ((select auth.uid()) = user_id and public.is_allowed());
 create policy fd_delete on public.finance_data for delete to authenticated
   using ((select auth.uid()) = user_id and public.is_allowed());
+
+-- 3) Privilegios de tabela. O RLS filtra as linhas, mas o Postgres ainda exige
+-- o GRANT: sem isto a API responde 42501 "permission denied for table".
+-- Nada e concedido a anon: sem login, nenhum acesso.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.finance_data to authenticated;
