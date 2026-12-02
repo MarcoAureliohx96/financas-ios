@@ -123,19 +123,35 @@ async function autenticar(clientId, clientSecret) {
 }
 
 async function listarTransacoes(apiKey, accountId, desde) {
+  // A v1 de /transactions foi descontinuada (HTTP 410, ENDPOINT_DEPRECATED).
+  // A v2 pagina por cursor no campo "next" e NÃO aceita "from" nem "pageSize"
+  // (responde 400 INVALID_PARAMETERS), então o filtro de data é feito aqui.
   const todas = [];
-  let page = 1;
-  for (;;) {
-    const url = API + '/transactions?accountId=' + encodeURIComponent(accountId) +
-      '&from=' + desde + '&pageSize=500&page=' + page;
+  const base = API + '/v2/transactions?accountId=' + encodeURIComponent(accountId);
+  let url = base;
+  const vistas = new Set();
+
+  for (let i = 0; i < 200; i++) {
     const j = await chamar(url, apiKey);
     const lote = Array.isArray(j.results) ? j.results : [];
     todas.push(...lote);
-    const totalPaginas = Number(j.totalPages) || 1;
-    if (page >= totalPaginas || !lote.length) break;
-    page++;
+
+    if (!j.next || !lote.length) break;
+    // "next" vem como query string pronta e JÁ CODIFICADA, no formato
+    // "?accountId=...&after=<cursor>". Concatenar ao caminho é o certo:
+    // re-encodar o cursor faz a API responder "Invalid cursor".
+    const bruto = String(j.next);
+    const prox = bruto.startsWith('http') ? bruto
+      : bruto.startsWith('?') ? API + '/v2/transactions' + bruto
+      : base + '&after=' + bruto;
+    if (vistas.has(prox)) break; // guarda contra cursor repetido
+    vistas.add(prox);
+    url = prox;
   }
-  return todas;
+
+  // "desde" é YYYY-MM-DD e t.date é ISO completo; comparar os 10 primeiros
+  // caracteres basta e evita fuso horário.
+  return todas.filter((t) => String(t.date || '').slice(0, 10) >= desde);
 }
 
 /* ---------- geração do OFX ---------- */
