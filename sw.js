@@ -7,7 +7,7 @@
    - demais arquivos          -> cache primeiro, revalidando em segundo plano
    Assim o app abre sem internet e, com internet, atualiza sozinho. */
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'financas-' + VERSION;
 
 // Relativos ao escopo do SW, para funcionar em subpasta (…/financas-ios/).
@@ -16,7 +16,6 @@ const ASSETS = [
   'index.html',
   'config.js',
   'manifest.webmanifest',
-  'icon.svg',
   'icon-180.png',
   'icon-192.png',
   'icon-512.png',
