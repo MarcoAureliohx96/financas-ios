@@ -127,8 +127,9 @@ async function main() {
   if (!clientSecret) throw new Error('Client Secret vazio.');
 
   console.log('\nAgora os itemIds — um por banco conectado.');
-  console.log('Estão em: Dashboard > sua aplicação > Demo > Itens Conectados.');
-  console.log('Cole todos separados por vírgula, ou deixe vazio para preencher depois.');
+  console.log('Se não tiver nenhum ainda, deixe vazio: o jeito de obtê-los é');
+  console.log('rodar "node scripts/pluggy-conectar.js" uma vez por banco.');
+  console.log('Se já tiver, cole todos separados por vírgula.');
   const brutos = await perguntar('itemIds: ');
   const itemIds = brutos.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
 
