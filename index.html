@@ -368,6 +368,59 @@ label{font-size:13px;font-weight:500;text-transform:none}
 
 /* --- Abertura: preta, sem gradiente colorido --- */
 #splash{background:var(--bg);color:var(--ink)}
+
+/* ===================================================================
+   v7 — gestos e interação
+   Arrastar o lançamento, barra do mês e abas; desfazer no toast;
+   gráficos que respondem ao toque. Tudo dentro de
+   prefers-reduced-motion quando é enfeite.
+   =================================================================== */
+
+/* --- toque: o item inteiro responde, não só o botão --- */
+.item,.ccard,.chipb,.dot{-webkit-tap-highlight-color:transparent}
+.item{transition:background .15s,transform .12s}
+.item:active{transform:scale(.99)}
+@media(hover:none){.item:active{background:color-mix(in srgb,var(--pri) 12%,transparent)}}
+
+/* --- arrastar o lançamento para o lado --- */
+.swrap{position:relative;overflow:hidden;border-radius:14px}
+.swrap>.item{position:relative;z-index:1;background:var(--card);touch-action:pan-y;will-change:transform}
+.swrap>.item.sb{transition:transform .26s cubic-bezier(.2,.9,.25,1)}
+.swa{position:absolute;top:0;bottom:0;right:0;display:flex;z-index:0}
+.swa button{border:0;width:84px;font:inherit;font-size:14px;font-weight:700;color:#fff;
+ cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px}
+.swa .se{background:#3b82f6}
+.swa .sd{background:var(--neg)}
+.swa button:active{filter:brightness(.88)}
+
+.hintsw{display:none}
+@media(hover:none){.hintsw{display:block}}
+
+/* --- desfazer --- */
+.toast.u{pointer-events:auto;display:flex;align-items:center;gap:16px;padding:10px 10px 10px 16px}
+.toast.u button{border:0;background:transparent;color:var(--bg);font:inherit;font-weight:800;
+ text-transform:uppercase;letter-spacing:.4px;font-size:13px;padding:6px 10px;border-radius:9px;cursor:pointer;
+ box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bg) 45%,transparent)}
+.toast.u button:active{background:color-mix(in srgb,var(--bg) 20%,transparent)}
+
+/* --- sparkline que segue o dedo --- */
+.sparkw{touch-action:pan-y}
+.sparkw .scur{position:absolute;top:0;bottom:0;width:2px;background:currentColor;opacity:0;
+ transform:translateX(-1px);pointer-events:none;border-radius:2px}
+.sparkw .sbub{position:absolute;top:calc(100% + 5px);transform:translateX(-50%);white-space:nowrap;
+ background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;padding:5px 9px;border-radius:9px;
+ opacity:0;pointer-events:none;z-index:3}
+.sparkw.tt .scur,.sparkw.tt .sbub{opacity:1}
+
+/* --- gráficos tocáveis --- */
+[data-tap]{cursor:pointer}
+svg [data-tap]{transition:opacity .15s}
+svg [data-tap]:active{opacity:.6}
+
+/* --- transição entre telas (Safari 18+, Chrome; cai fora sem quebrar) --- */
+@media (prefers-reduced-motion:no-preference){
+ ::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
+}
 </style>
 </head>
 <body>
@@ -584,10 +637,10 @@ function postAnim(){const m=$('main');if(!m||REDUCED)return;
  runOdo(true)}
 function balAt(d){let b=0;for(const a of activeAccs())b+=a.opening;
  for(const t of S.tx){if(t.card||t.date>d)continue;const a=acc(t.account);if(t.account&&a&&!a.archived)b+=t.kind==='inc'?t.amount:-t.amount;if(t.kind==='transfer'){const to=acc(t.toAccount);if(to&&!to.archived)b+=t.amount}}return b}
-function spark(){const td=Date.now(),vals=[];for(let i=13;i>=0;i--)vals.push(balAt(dstr(new Date(td-i*864e5))));
+function spark(){const td=Date.now(),vals=[],days=[];for(let i=13;i>=0;i--){const ds=dstr(new Date(td-i*864e5));days.push(ds);vals.push(balAt(ds))}
  const mn=Math.min(...vals),mx=Math.max(...vals),W=300,H=56,r=mx-mn||1,pts=vals.map((v,i)=>[i*(W/13),mx===mn?H/2:H-8-((v-mn)/r)*(H-18)]);
  const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' '),e=pts[13];
- return`<div class="sparkw"><svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d} L${W} ${H} L0 ${H}Z" fill="currentColor" fill-opacity=".16"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><i class="spdot" style="top:${(e[1]/H*100).toFixed(1)}%"></i></div><div class="sm" style="opacity:.85">Últimos 14 dias</div>`}
+ return`<div class="sparkw" data-v='${JSON.stringify(days.map((ds,i)=>[ds,vals[i]]))}'><svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d} L${W} ${H} L0 ${H}Z" fill="currentColor" fill-opacity=".16"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><i class="spdot" style="top:${(e[1]/H*100).toFixed(1)}%"></i><i class="scur"></i><span class="sbub"></span></div><div class="sm" style="opacity:.85">Últimos 14 dias · arraste o dedo</div>`}
 function ring(p,color,size,inner,w=8){const r=(size-w)/2,C=2*Math.PI*r,len=C*Math.max(0,Math.min(100,p))/100,c=size/2;
  return`<div class="ring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><circle class="trk" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="rgba(128,128,128,.28)" stroke-width="${w}"/><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${len} ${C}" transform="rotate(-90 ${c} ${c})"/></svg><span>${inner}</span></div>`}
 const ODO_H='<span class="rl" aria-hidden="true">'+[...Array(20)].map((_,i)=>'<b>'+(i%10)+'</b>').join('')+'</span>';
@@ -607,11 +660,12 @@ const bar=(v,max,warn=80,bad=100)=>{const p=max>0?v/max*100:0;return`<div class=
 const srcName=t=>t.card?(card(t.card)?.name||'Cartão'):(acc(t.account)?.name||'Conta');
 function donut(data,size=170){const tot=data.reduce((s,d)=>s+d.value,0);if(tot<=0)return'<div class="empty sm">Sem dados no período</div>';
  const r=size/2-14,C=2*Math.PI*r;let off=0;
- const seg=data.map(d=>{const len=d.value/tot*C;const s=`<circle r="${r}" cx="${size/2}" cy="${size/2}" fill="none" stroke="${d.color}" stroke-width="22" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 ${size/2} ${size/2})"/>`;off+=len;return s}).join('');
+ const seg=data.map(d=>{const len=d.value/tot*C;const s=`<circle${d.id?` data-tap="cat" data-id="${d.id}"`:''} r="${r}" cx="${size/2}" cy="${size/2}" fill="none" stroke="${d.color}" stroke-width="22" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 ${size/2} ${size/2})"/>`;off+=len;return s}).join('');
  return`<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="Gráfico por categoria">${seg}<text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-size="13" fill="currentColor" class="amt-h">${S.settings.hide?'••••':fmt(tot)}</text></svg>`}
 function bars(months){const mx=Math.max(1,...months.flatMap(m=>[m.inc,m.exp])),H=140,W=Math.max(300,months.length*54);
- const bw=14;let s='';months.forEach((m,i)=>{const x=i*(W/months.length)+(W/months.length)/2;const hi=m.inc/mx*H,he=m.exp/mx*H;
-  s+=`<rect x="${x-bw-1}" y="${H-hi+4}" width="${bw}" height="${hi}" rx="3" fill="var(--pos)"/><rect x="${x+1}" y="${H-he+4}" width="${bw}" height="${he}" rx="3" fill="var(--neg)"/><text x="${x}" y="${H+20}" text-anchor="middle" font-size="11" fill="var(--mut)">${mShort(m.ym)}</text>`});
+ const bw=14,cw=W/months.length;let s='';months.forEach((m,i)=>{const x=i*cw+cw/2;const hi=m.inc/mx*H,he=m.exp/mx*H;
+  s+=`<rect x="${x-bw-1}" y="${H-hi+4}" width="${bw}" height="${hi}" rx="3" fill="var(--pos)"/><rect x="${x+1}" y="${H-he+4}" width="${bw}" height="${he}" rx="3" fill="var(--neg)"/><text x="${x}" y="${H+20}" text-anchor="middle" font-size="11" fill="var(--mut)">${mShort(m.ym)}</text>
+  <rect data-tap="ym" data-ym="${m.ym}" x="${i*cw}" y="0" width="${cw}" height="${H+26}" fill="transparent" pointer-events="all"/>`});
  return`<svg viewBox="0 0 ${W} ${H+28}" width="100%" role="img" aria-label="Receitas e despesas por mês">${s}</svg><div class="row sm mut" style="gap:14px"><span><b class="pos">■</b> Receitas</span><span><b class="neg">■</b> Despesas</span></div>`}
 
 /* ---------- Modal ---------- */
@@ -637,7 +691,7 @@ function render(){
  const on=k=>(r.v===k||(k==='more'&&!['home','tx','cards','goals'].includes(r.v)))?'on':'';
  $('#app').className=S.settings.hide?'hid':'';
  document.documentElement.dataset.theme=S.settings.theme==='auto'?'':S.settings.theme;
- $('#app').innerHTML=`<div class="shell"><nav class="side"><h1>💰 Finanças</h1>${NAV.map(n=>`<a href="#/${n[0]}" class="${r.v===n[0]?'on':''}"><span>${n[1]}</span>${n[2]}</a>`).join('')}<div class="sm mut" style="margin-top:auto;padding:10px">v5 · visual animado ✨</div></nav><main class="${changed?'anim':''}">${html}</main></div>
+ $('#app').innerHTML=`<div class="shell"><nav class="side"><h1>💰 Finanças</h1>${NAV.map(n=>`<a href="#/${n[0]}" class="${r.v===n[0]?'on':''}"><span>${n[1]}</span>${n[2]}</a>`).join('')}<div class="sm mut" style="margin-top:auto;padding:10px">v7 · gestos e interação ✨</div></nav><main class="${changed?'anim':''}">${html}</main></div>
  <nav class="bottom">${bottom.map(n=>`<a href="#/${n[0]}" class="${on(n[0])}"><span>${n[1]}</span>${n[2]}</a>`).join('')}</nav><button class="fab" data-act="new-tx" aria-label="Novo lançamento">+</button>`;
  applyAccent();if(changed)postAnim();else{window.scrollTo(0,keep);runOdo(false)}}
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
@@ -675,7 +729,7 @@ function vHome(){
  const bud=S.categories.filter(c=>c.kind==='exp'&&c.budget>0);
  h+=`<div class="card"><div class="row sp"><h3>Orçamentos do mês</h3><a href="#/cats" class="sm">editar</a></div>${bud.map(c=>{const s=ms.byCat[c.id]||0;return`<div style="margin-bottom:10px"><div class="row sp sm"><span>${c.icon} ${esc(c.name)}</span><span class="mut">${money(s)} / ${money(c.budget)}</span></div>${bar(s,c.budget,90,100)}</div>`}).join('')||'<div class="empty sm">Defina limites por categoria em “Categorias e orçamentos”.</div>'}</div>`;
  h+=`<div class="card"><div class="row sp"><h3>Metas</h3><a href="#/goals" class="sm">ver todas</a></div>${S.goals.map(g=>`<div style="margin-bottom:10px"><div class="row sp sm"><span>${g.icon||'🎯'} ${esc(g.name)}</span><span class="mut">${money(goalSaved(g))} / ${money(g.target)}</span></div>${bar(goalSaved(g),g.target,200,200)}</div>`).join('')||'<div class="empty sm">Nenhuma meta ainda</div>'}</div>`;
- const cd=Object.entries(ms.byCat).filter(e=>e[1]>0).map(([k,v])=>({label:cat(k).name,value:v,color:cat(k).color})).sort((a,b)=>b.value-a.value);
+ const cd=Object.entries(ms.byCat).filter(e=>e[1]>0).map(([k,v])=>({id:k,label:cat(k).name,value:v,color:cat(k).color})).sort((a,b)=>b.value-a.value);
  h+=`<div class="card"><h3>Gastos por categoria</h3><div class="row wrap" style="gap:18px;justify-content:center">${donut(cd)}<div class="grow" style="min-width:150px">${cd.slice(0,6).map(d=>`<div class="row sp sm"><span><b style="color:${d.color}">●</b> ${esc(d.label)}</span><span>${money(d.value)}</span></div>`).join('')}</div></div></div>`;
  h+=`</div><div class="card"><div class="row sp"><h3>Últimos lançamentos</h3><a href="#/tx" class="sm">ver todos</a></div>${[...S.tx].sort(cmpTx).slice(0,8).map(txRow).join('')||'<div class="empty">Sem lançamentos</div>'}</div>`;
  return h}
@@ -687,6 +741,7 @@ function vTx(){const list=filterTx();let h=`<div class="row sp wrap"><h2>Lançam
  h+=`<div class="card"><div class="two"><input type="search" placeholder="Buscar…" value="${esc(V.f.q)}" data-f="q"><select data-f="kind"><option value="">Todos os tipos</option><option value="exp" ${V.f.kind==='exp'?'selected':''}>Despesas</option><option value="inc" ${V.f.kind==='inc'?'selected':''}>Receitas</option><option value="transfer" ${V.f.kind==='transfer'?'selected':''}>Transferências</option></select><select data-f="src"><option value="">Todas as contas/cartões</option>${S.accounts.map(a=>`<option value="a:${a.id}" ${V.f.src==='a:'+a.id?'selected':''}>🏦 ${esc(a.name)}</option>`).join('')}${S.cards.map(c=>`<option value="c:${c.id}" ${V.f.src==='c:'+c.id?'selected':''}>💳 ${esc(c.name)}</option>`).join('')}</select><select data-f="cat"><option value="">Todas as categorias</option>${[...S.categories,...Object.values(SYS)].map(c=>`<option value="${c.id}" ${V.f.cat===c.id?'selected':''}>${c.icon} ${esc(c.name)}</option>`).join('')}</select></div></div>`;
  const inc=list.filter(t=>rep(t)&&t.kind==='inc'&&!t.card).reduce((s,t)=>s+t.amount,0),exp=list.filter(t=>rep(t)&&(t.kind==='exp'||t.card&&t.kind==='inc')).reduce((s,t)=>s+(t.kind==='exp'?t.amount:-t.amount),0);
  h+=`<div class="row sm mut" style="margin-bottom:8px;gap:16px"><span>${list.length} lançamento(s)</span><span class="pos">Receitas ${money(inc)}</span><span class="neg">Despesas ${money(exp)}</span></div>`;
+ h+=`<div class="sm mut hintsw" style="margin-bottom:8px">👈 Arraste um lançamento para o lado para editar ou excluir.</div>`;
  if(!list.length)return h+'<div class="card empty">Nenhum lançamento encontrado.</div>';
  let last='';h+='<div class="card">';for(const t of list){if(t.date!==last){last=t.date;h+=`<div class="sm mut b" style="margin:10px 0 0">${dLabel(t.date)}</div>`}h+=txRow(t)}return h+'</div>'}
 function vAccounts(){const bal=totalBalance();
@@ -729,8 +784,8 @@ function vReports(){const ms=monthStats(V.month),pm=monthStats(addM(V.month,-1))
  const months=[];for(let i=5;i>=0;i--){const ym=addM(V.month,-i),s=monthStats(ym);months.push({ym,inc:s.inc,exp:s.exp})}
  h+=`<div class="card"><h3>Últimos 6 meses</h3>${bars(months)}</div>`;
  const rows=Object.entries(ms.byCat).filter(e=>e[1]!==0).sort((a,b)=>b[1]-a[1]);
- h+=`<div class="grid g2"><div class="card"><h3>Despesas por categoria</h3><div style="display:flex;justify-content:center">${donut(rows.filter(e=>e[1]>0).map(([k,v])=>({value:v,color:cat(k).color})))}</div></div>
- <div class="card"><h3>Detalhe e comparação</h3><div class="scroll"><table><tr><th>Categoria</th><th class="r">Mês</th><th class="r">Anterior</th><th class="r">%</th></tr>${rows.map(([k,v])=>{const p=pm.byCat[k]||0;return`<tr><td>${cat(k).icon} ${esc(cat(k).name)}</td><td class="r">${money(v)}</td><td class="r mut">${money(p)}</td><td class="r">${ms.exp>0?Math.round(v/ms.exp*100):0}%</td></tr>`}).join('')||'<tr><td colspan=4 class="mut">Sem despesas</td></tr>'}</table></div></div></div>`;
+ h+=`<div class="grid g2"><div class="card"><h3>Despesas por categoria</h3><div style="display:flex;justify-content:center">${donut(rows.filter(e=>e[1]>0).map(([k,v])=>({id:k,label:cat(k).name,value:v,color:cat(k).color})))}</div></div>
+ <div class="card"><h3>Detalhe e comparação</h3><div class="scroll"><table><tr><th>Categoria</th><th class="r">Mês</th><th class="r">Anterior</th><th class="r">%</th></tr>${rows.map(([k,v])=>{const p=pm.byCat[k]||0;return`<tr data-tap="cat" data-id="${k}"><td>${cat(k).icon} ${esc(cat(k).name)}</td><td class="r">${money(v)}</td><td class="r mut">${money(p)}</td><td class="r">${ms.exp>0?Math.round(v/ms.exp*100):0}%</td></tr>`}).join('')||'<tr><td colspan=4 class="mut">Sem despesas</td></tr>'}</table></div></div></div>`;
  const top=S.tx.filter(t=>rep(t)&&t.kind==='exp'&&t.date.slice(0,7)===V.month).sort((a,b)=>b.amount-a.amount).slice(0,5);
  h+=`<div class="card" style="margin-top:14px"><h3>Maiores gastos do mês</h3>${top.map(txRow).join('')||'<div class="empty sm">Sem despesas</div>'}</div>`;
  const bySrc={};for(const t of S.tx)if(rep(t)&&t.kind==='exp'&&t.date.slice(0,7)===V.month){const k=srcName(t);bySrc[k]=(bySrc[k]||0)+t.amount}
@@ -764,7 +819,7 @@ function vSettings(){const s=S.settings;
  <div class="card"><h3>💾 Backup e dados</h3><div class="row wrap"><button class="btn" data-act="export">⬇ Exportar backup (JSON)</button><button class="btn" data-act="import-json">⬆ Restaurar backup</button><button class="btn" data-act="csv-all">⬇ Todos os lançamentos (CSV)</button></div><input type="file" id="jsonFile" accept=".json" style="display:none"><p class="sm mut">${USER?'O backup é uma cópia extra, guardada por você. Restaurar um backup substitui os dados da conta na nuvem.':'Faça backup de vez em quando: se o cache do navegador for limpo, os dados somem.'}</p>
  <div class="row wrap"><button class="btn" data-act="demo">Carregar dados de exemplo</button><button class="btn danger" data-act="reset">Apagar tudo</button></div></div>
  <div class="card"><h3>📜 Histórico de alterações</h3><div class="scroll sm">${S.audit.slice(0,100).map(a=>`<div style="padding:4px 0;border-bottom:1px solid var(--line)"><span class="mut">${new Date(a.ts).toLocaleString('pt-BR')}</span> · ${esc(a.msg)}</div>`).join('')||'<div class="mut">Vazio</div>'}</div></div>
- <div class="card"><h3>📲 Instalar como atalho <span class="chip">v5</span></h3><p class="sm">No iPhone: Safari → Compartilhar → <b>Adicionar à Tela de Início</b>. No PC: Chrome/Edge → ícone de instalar na barra de endereço.</p></div>`}
+ <div class="card"><h3>📲 Instalar como atalho <span class="chip">v7</span></h3><p class="sm">No iPhone: Safari → Compartilhar → <b>Adicionar à Tela de Início</b>. No PC: Chrome/Edge → ícone de instalar na barra de endereço.</p></div>`}
 
 /* ---------- Formulários ---------- */
 const catOpts=(kind,sel)=>S.categories.filter(c=>c.kind===kind).map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${c.icon} ${esc(c.name)}</option>`).join('');
@@ -843,9 +898,9 @@ function cardForm(c){const edit=!!c;
   if(edit){Object.assign(c,d);log(`Editou cartão ${d.name}`)}else{S.cards.push({id:uid(),archived:false,...d});log(`Cadastrou cartão ${d.name} (limite ${fmt(limit)})`)}save();render()}})}
 function payForm(c,key){const iv=invoice(c,key);
  modal({title:`Pagar fatura ${c.name}`,ok:'Pagar',body:`<p class="sm">Fatura de ${mLabel(key)} · restante <b>${fmt(iv.rem)}</b></p><label>Valor (R$) — pode ser pagamento parcial</label><input name="amount" inputmode="decimal" required value="${inputMoney(iv.rem)}"><label>Pagar com a conta</label><select name="acc">${accOpts(c.payAccount)}</select><label>Data</label><input type="date" name="date" value="${T()}" required>`,
- onSubmit(fd){const v=parseMoney(fd.get('amount')),a=acc(fd.get('acc'));if(!(v>0)||v>iv.rem){toast('Valor inválido (máximo: restante da fatura).');return false}if(!a){toast('Escolha a conta.');return false}
+ onSubmit(fd){const v=parseMoney(fd.get('amount')),a=acc(fd.get('acc'));if(!(v>0)||v>iv.rem){toast('Valor inválido (máximo: restante da fatura).');return false}if(!a){toast('Escolha a conta.');return false}const sp=snapS();
   const id=uid();S.tx.push({id,kind:'exp',amount:v,date:fd.get('date'),desc:`Fatura ${c.name} ${mShort(key)}`,cat:'fatura',account:a.id,card:null,noReport:true,source:'invoice',notes:''});
-  S.payments.push({id:uid(),card:c.id,key,account:a.id,amount:v,date:fd.get('date'),txId:id});if(invoice(c,key).rem<=0){setTimeout(confetti,250)}log(`Pagou fatura ${c.name} ${key}: ${fmt(v)} com ${a.name}`);save();render();toast('Fatura paga')}})}
+  S.payments.push({id:uid(),card:c.id,key,account:a.id,amount:v,date:fd.get('date'),txId:id});if(invoice(c,key).rem<=0){setTimeout(confetti,250)}log(`Pagou fatura ${c.name} ${key}: ${fmt(v)} com ${a.name}`);save();render();toastUndo('Fatura paga',sp)}})}
 function catForm(c){const edit=!!c;
  modal({title:edit?'Editar categoria':'Nova categoria',ok:'Salvar',extra:edit?'<button type="button" class="btn danger" data-act="del-cat" data-id="'+c.id+'">Excluir</button>':'',
  body:`<div class="two"><div><label>Ícone (emoji)</label><input type="text" name="icon" maxlength="4" value="${esc(c?.icon||'🏷️')}"></div><div><label>Tipo</label><select name="kind" ${edit?'disabled':''}><option value="exp" ${c?.kind==='exp'?'selected':''}>Despesa</option><option value="inc" ${c?.kind==='inc'?'selected':''}>Receita</option></select></div></div><label>Nome</label><input type="text" name="name" required value="${esc(c?.name||'')}"><label>Limite mensal (R$) — opcional, só despesas</label><input name="budget" inputmode="decimal" value="${c&&c.budget?inputMoney(c.budget):''}" placeholder="0,00 = sem limite"><label>Cor</label>${colorPick(c?.color)}`,
@@ -948,11 +1003,11 @@ const A={
  month(e,el){V.month=addM(V.month,+el.dataset.d);render()},
  'new-tx'(e,el){txForm(null,el.dataset.card?{card:el.dataset.card}:{})},
  'edit-tx'(e,el){const t=S.tx.find(x=>x.id===el.dataset.id);if(t)txForm(t)},
- async 'del-tx'(e,el){const t=S.tx.find(x=>x.id===el.dataset.id);if(!t)return;let all=false;
+ async 'del-tx'(e,el){const t=S.tx.find(x=>x.id===el.dataset.id);if(!t)return;let all=false;const sp=snapS();
   if(t.inst){const r=await choice('Excluir parcela',`“${esc(t.desc)}” ${t.inst.i}/${t.inst.n}`,[{label:'Excluir só esta parcela',value:'one',cls:'danger'},{label:'Excluir todas as parcelas',value:'all',cls:'danger'},{label:'Cancelar',value:null}]);if(!r)return;all=r==='all'}
   else if(!(await confirmBox('Excluir lançamento?',`${esc(t.desc)} — ${fmt(t.amount)}.${t.source==='invoice'?' O pagamento da fatura também será desfeito.':''}`,'Excluir')))return;
   const ids=new Set(all?S.tx.filter(x=>x.inst&&x.inst.group===t.inst.group).map(x=>x.id):[t.id]);
-  S.payments=S.payments.filter(p=>!ids.has(p.txId));S.tx=S.tx.filter(x=>!ids.has(x.id));log(`Excluiu ${ids.size} lançamento(s) “${t.desc}”`);save();closeModal();render();toast('Excluído')},
+  S.payments=S.payments.filter(p=>!ids.has(p.txId));S.tx=S.tx.filter(x=>!ids.has(x.id));log(`Excluiu ${ids.size} lançamento(s) “${t.desc}”`);save();closeModal();render();toastUndo(ids.size>1?`${ids.size} parcelas excluídas`:'Lançamento excluído',sp)},
  'new-account'(){accountForm(null)},'edit-account'(e,el){accountForm(acc(el.dataset.id))},
  reconcile(e,el){reconcileForm(acc(el.dataset.id))},
  'acc-tx'(e,el){V.f={q:'',kind:'',cat:'',src:'a:'+el.dataset.id};location.hash='#/tx'},
@@ -990,9 +1045,9 @@ const A={
   if(!text.trim()){toast('Selecione um arquivo ou cole o extrato.');return}const rows=parseStatement(text);if(!rows.length){toast('Não encontrei lançamentos. Confira o formato (data;descrição;valor).');return}
   V.imp={account:accId,rows:prepImport(accId,rows)};render()},
  'imp-cancel'(){V.imp=null;render()},
- 'imp-go'(){const im=V.imp,sel=im.rows.filter(r=>r.on&&!r.dup);if(!sel.length){toast('Nada selecionado.');return}
+ 'imp-go'(){const im=V.imp,sel=im.rows.filter(r=>r.on&&!r.dup);if(!sel.length){toast('Nada selecionado.');return}const sp=snapS();
   for(const r of sel)S.tx.push({id:uid(),kind:r.amount>=0?'inc':'exp',amount:Math.abs(r.amount),date:r.date,desc:r.desc,cat:r.cat,account:im.account,card:null,notes:'',source:'import',hash:r.hash,fitid:r.fitid||null});
-  log(`Importou ${sel.length} lançamento(s) em ${acc(im.account).name}`);V.imp=null;save();location.hash='#/tx';render();toast(`${sel.length} lançamento(s) importados`)}
+  log(`Importou ${sel.length} lançamento(s) em ${acc(im.account).name}`);V.imp=null;save();location.hash='#/tx';render();toastUndo(`${sel.length} lançamento(s) importados`,sp)}
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const fn=A[el.dataset.act];if(!fn)return;if(el.dataset.act==='ov'&&e.target!==el)return;fn(e,el)});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f!==undefined){V.f[t.dataset.f]=t.value;if(t.dataset.f==='q'){clearTimeout(window._qt);window._qt=setTimeout(()=>{render();const q=$('[data-f=q]');if(q){q.focus();q.setSelectionRange(99,99)}},250)}else render()}});
@@ -1007,6 +1062,138 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalState!==null)c
 /* ---------- Início ---------- */
 boot();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ===================================================================
+   v7 — gestos, desfazer e gráficos tocáveis
+   Vem por último de propósito: só acrescenta comportamento, e só
+   através de delegação e de um envelope em render(). Nada aqui é
+   necessário para o app funcionar — se falhar, o app segue igual.
+   =================================================================== */
+
+/* ---------- Vibração curta (Android; o iOS ignora) ---------- */
+const buzz=ms=>{try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
+
+/* ---------- Desfazer ----------
+   Guarda o estado inteiro em texto antes da ação e devolve no clique.
+   Barato: o estado todo é um JSON pequeno (centenas de lançamentos). */
+function snapS(){try{return JSON.stringify(S)}catch(e){return null}}
+function toastUndo(msg,sp){
+ if(!sp){toast(msg);return}
+ const e=document.createElement('div');e.className='toast u';
+ const s=document.createElement('span');s.textContent=msg;
+ const b=document.createElement('button');b.type='button';b.textContent='Desfazer';
+ e.append(s,b);
+ const kill=()=>{clearTimeout(e._t);e.remove()};
+ b.addEventListener('click',()=>{
+  let o;try{o=JSON.parse(sp)}catch(err){toast('Não consegui desfazer.');kill();return}
+  S=o;log('Desfez a última ação');save();kill();closeModal();render();toast('Desfeito');buzz(12)});
+ document.body.appendChild(e);e._t=setTimeout(kill,6500)}
+
+/* ---------- Arrastar o lançamento para o lado ---------- */
+const SWW=168; /* dois botões de 84px */
+let swRow=null,swT=0;
+function swWrap(row){
+ let w=row.parentNode;
+ if(!w.classList||!w.classList.contains('swrap')){
+  w=document.createElement('div');w.className='swrap';
+  row.parentNode.insertBefore(w,row);w.appendChild(row)}
+ if(!w.querySelector('.swa')){
+  const a=document.createElement('div');a.className='swa';
+  a.innerHTML='<button type="button" class="se">Editar</button><button type="button" class="sd">Excluir</button>';
+  w.insertBefore(a,row);
+  a.querySelector('.se').addEventListener('click',ev=>{ev.stopPropagation();swClose();A['edit-tx'](ev,row)});
+  a.querySelector('.sd').addEventListener('click',ev=>{ev.stopPropagation();swClose();A['del-tx'](ev,row)})}
+ return w}
+function swSet(row,dx,smooth){row.classList.toggle('sb',!!smooth);row.style.transform=dx?`translateX(${dx}px)`:''}
+function swClose(){if(!swRow)return;swSet(swRow,0,true);swRow=null}
+function swOpen(row){swWrap(row);swSet(row,-SWW,true);swRow=row;buzz(8)}
+
+/* ---------- Um gesto por vez: linha, mês ou aba ---------- */
+let g=null;
+const gDead=el=>!!(el.closest&&el.closest('input,textarea,select,.ov,.sheet,.scroll,.swa,.sparkw'));
+addEventListener('touchstart',ev=>{
+ if(ev.touches.length!==1){g=null;return}
+ const t=ev.touches[0],el=ev.target,row=el.closest?el.closest('.item[data-act="edit-tx"]'):null;
+ if(swRow&&swRow!==row)swClose();
+ if(modalState!==null||gDead(el)){g=null;return}
+ g={x0:t.clientX,y0:t.clientY,row,mbar:!!(el.closest&&el.closest('.mbar')),lock:0,dx:0}},{passive:true});
+addEventListener('touchmove',ev=>{
+ if(!g||ev.touches.length!==1)return;
+ const t=ev.touches[0],dx=t.clientX-g.x0,dy=t.clientY-g.y0;
+ if(!g.lock){
+  if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.5)g.lock='x';
+  else if(Math.abs(dy)>12)g.lock='y';
+  return}
+ if(g.lock!=='x')return;
+ ev.preventDefault();g.dx=dx;swT=Date.now();
+ if(g.row){swWrap(g.row);swSet(g.row,Math.max(-SWW-24,Math.min(0,dx)),false)}
+ else if(!REDUCED){const m=$('main');if(m)m.style.transform=`translateX(${(dx*.22).toFixed(1)}px)`}},{passive:false});
+addEventListener('touchend',ev=>{
+ const gg=g;g=null;const m=$('main');if(m)m.style.transform='';
+ if(!gg||gg.lock!=='x')return;
+ swT=Date.now();const dx=gg.dx;
+ if(gg.row){if(dx<-SWW*.45)swOpen(gg.row);else{swSet(gg.row,0,true);if(swRow===gg.row)swRow=null}return}
+ if(Math.abs(dx)<70)return;
+ if(gg.mbar){A.month(ev,{dataset:{d:dx>0?-1:1}});buzz(8);return}
+ const ord=['home','tx','cards','goals','more'];let i=ord.indexOf(route().v);
+ if(i<0)i=ord.length-1;
+ const j=Math.max(0,Math.min(ord.length-1,i+(dx<0?1:-1)));
+ if(j!==i){location.hash='#/'+ord[j];buzz(8)}},{passive:true});
+/* depois de arrastar, o toque não deve abrir o lançamento */
+addEventListener('click',ev=>{
+ if(ev.target.closest&&ev.target.closest('.swa'))return;
+ if(swRow){swClose();ev.stopPropagation();ev.preventDefault();return}
+ if(Date.now()-swT<350){ev.stopPropagation();ev.preventDefault()}},true);
+
+/* ---------- Sparkline: o dedo mostra o dia e o saldo ---------- */
+function sparkTip(w,cx){
+ let vals;try{vals=JSON.parse(w.dataset.v||'[]')}catch(e){return}
+ if(vals.length<2)return;
+ const cur=w.querySelector('.scur'),bub=w.querySelector('.sbub');if(!cur||!bub)return;
+ const b=w.getBoundingClientRect();
+ let k=Math.round((cx-b.left)/b.width*(vals.length-1));
+ k=Math.max(0,Math.min(vals.length-1,k));
+ const p=k/(vals.length-1)*100;
+ cur.style.left=p+'%';bub.style.left=Math.max(14,Math.min(86,p))+'%';
+ bub.textContent=`${dShort(vals[k][0])} · ${S.settings.hide?'••••':money(vals[k][1])}`;
+ w.classList.add('tt')}
+const sparkOff=()=>document.querySelectorAll('.sparkw.tt').forEach(w=>w.classList.remove('tt'));
+addEventListener('pointerdown',ev=>{const w=ev.target.closest&&ev.target.closest('.sparkw');if(w)sparkTip(w,ev.clientX)});
+addEventListener('pointermove',ev=>{
+ const w=ev.target.closest&&ev.target.closest('.sparkw');
+ if(!w){if(ev.pointerType==='mouse')sparkOff();return}
+ if(ev.pointerType==='mouse'||ev.buttons||ev.pressure>0)sparkTip(w,ev.clientX)});
+addEventListener('pointerup',sparkOff);addEventListener('pointercancel',sparkOff);
+
+/* ---------- Gráficos que respondem ---------- */
+addEventListener('click',ev=>{
+ const el=ev.target.closest&&ev.target.closest('[data-tap]');if(!el)return;
+ if(el.dataset.tap==='cat'){
+  const id=el.dataset.id,c=cat(id),ms=monthStats(V.month),v=ms.byCat[id]||0;
+  const n=S.tx.filter(t=>rep(t)&&t.cat===id&&t.date.slice(0,7)===V.month).length;
+  toast(`${c.icon} ${c.name} · ${money(v)} · ${n} lançamento(s)`);
+  V.f={q:'',kind:'',src:'',cat:id};buzz(8);
+  if(route().v==='tx')render();else location.hash='#/tx';
+  return}
+ if(el.dataset.tap==='ym'){
+  const ym=el.dataset.ym,s=monthStats(ym);
+  toast(`${mLabel(ym)} · receitas ${money(s.inc)} · despesas ${money(s.exp)}`);
+  V.month=ym;buzz(8);render()}});
+
+/* ---------- Transição entre telas ----------
+   Safari 18+/Chrome: as telas se cruzam em vez de piscar. Onde não
+   existe, o render continua o de sempre. */
+if(document.startViewTransition&&!REDUCED){
+ const raw=render;let busy=false;
+ render=function(){
+  if(busy||V.locked||V.auth)return raw();
+  const r=route(),key=r.v+'/'+(r.a||'')+'/'+V.month;
+  if(key===V._k)return raw();
+  busy=true;
+  try{const vt=document.startViewTransition(()=>{raw()});
+   if(vt&&vt.finished&&vt.finished.finally)vt.finished.finally(()=>{busy=false});
+   else busy=false}
+  catch(e){busy=false;raw()}}}
 </script>
 </body>
 </html>
