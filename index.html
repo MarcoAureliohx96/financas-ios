@@ -421,6 +421,166 @@ svg [data-tap]:active{opacity:.6}
 @media (prefers-reduced-motion:no-preference){
  ::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
 }
+
+/* ===================================================================
+   v8 — água
+   Os quadrados de informação viram vidro: o fundo passa por trás,
+   desfocado. Vem depois do tema v6 de propósito, para vencer os
+   "chapados" dele. Só aparência: nenhuma estrutura muda.
+   =================================================================== */
+
+/* o vidro precisa de algo atrás para refratar. As manchas de cor existem
+   desde a v5 mas nunca apareceram: `html,body{background:var(--bg)}` pinta
+   o fundo do body DEPOIS dos filhos com z-index negativo, então o preto do
+   body cobria as manchas. Basta o body não ter fundo — o do html continua
+   valendo como fundo da página. */
+body{background:transparent}
+/* as manchas são o que o vidro tem para refratar: voltam também no claro,
+   onde o tema v6 as escondia, mas discretas */
+.bgfx{display:block!important}
+.bgfx i{filter:blur(85px);opacity:.22}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .bgfx i{opacity:.42}}
+:root[data-theme=dark] .bgfx i{opacity:.42}
+
+/* O tema v6 escreveu o claro só em [data-theme=light]. Quem deixa o app no
+   automático e o iPhone no claro ficava com metade do app escuro: barra de
+   navegação preta sobre fundo branco. Mesmo defeito que os tokens abaixo
+   teriam se o claro não viesse primeiro. */
+@media (prefers-color-scheme:light){
+ :root:not([data-theme=dark]) .hero,:root:not([data-theme=dark]) .btn.pri{color:#fff}
+ :root:not([data-theme=dark]) .bottom{background:rgba(255,255,255,.9);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+ :root:not([data-theme=dark]) .bottom a.on{background:var(--card2);color:var(--ink)}
+ :root:not([data-theme=dark]) .spark,:root:not([data-theme=dark]) .spdot{color:var(--ink)}
+ :root:not([data-theme=dark]) .spdot{background:var(--ink);box-shadow:0 0 0 5px rgba(0,0,0,.1)}
+}
+
+/* O tema base do app é o claro; o escuro entra por prefers-color-scheme e
+   por data-theme. Os tokens do vidro seguem exatamente essa ordem — se o
+   claro ficasse só em [data-theme=light], quem usa o tema automático num
+   iPhone no claro via borda branca sobre cartão branco, ou seja, nada. */
+:root{
+ --glass:color-mix(in srgb,#fff 46%,transparent);
+ --glass2:color-mix(in srgb,#fff 90%,transparent);
+ --glassb:rgba(255,255,255,.75);
+ --glasst:rgba(255,255,255,.9);
+ --glassh:0 12px 30px rgba(31,38,54,.12);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+ --glass:color-mix(in srgb,var(--card) 34%,transparent);
+ --glass2:color-mix(in srgb,var(--card) 92%,transparent);
+ --glassb:rgba(255,255,255,.14);
+ --glasst:rgba(255,255,255,.22);
+ --glassh:0 12px 34px rgba(0,0,0,.45);
+}}
+:root[data-theme=dark]{
+ --glass:color-mix(in srgb,var(--card) 34%,transparent);
+ --glass2:color-mix(in srgb,var(--card) 92%,transparent);
+ --glassb:rgba(255,255,255,.14);
+ --glasst:rgba(255,255,255,.22);
+ --glassh:0 12px 34px rgba(0,0,0,.45);
+}
+
+.card,.kpis>.kpi,.hero,.sheet,.side{
+ background:var(--glass)!important;
+ -webkit-backdrop-filter:blur(26px) saturate(180%);
+ backdrop-filter:blur(26px) saturate(180%);
+ border:1px solid var(--glassb);
+ box-shadow:var(--glassh)}
+/* o fio de luz na borda de cima é o que faz o olho ler "vidro" */
+/* o .hero fica de fora: o ::before dele já é a mancha que flutua lá dentro */
+.card,.kpis>.kpi,.sheet{position:relative}
+.card:not(.hero)::before,.sheet::before{
+ content:'';position:absolute;left:14px;right:14px;top:0;height:1px;
+ background:linear-gradient(90deg,transparent,var(--glasst),transparent);
+ pointer-events:none;z-index:2}
+.kpis>.kpi{border-radius:20px}
+.sheet{border-bottom:0}
+.side{border-top:0;border-bottom:0;border-left:0}
+
+/* a linha do lançamento precisa ser opaca para esconder Editar/Excluir
+   enquanto o dedo arrasta; fica no tom do vidro, não no preto chapado */
+.swrap>.item{background:var(--glass2);-webkit-backdrop-filter:blur(20px) saturate(165%);
+ backdrop-filter:blur(20px) saturate(165%)}
+
+/* o cartão de crédito continua sólido: ali a cor é a identidade dele */
+.ccard{backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* divisórias mais suaves, senão o vidro parece riscado */
+.item{border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.item:last-child{border-bottom:0}
+
+/* ---- o brilho: o que separa "vidro fosco" de "água" ----
+   Três coisas juntas. Um reflexo diagonal que escorrega devagar pela
+   superfície, como luz batendo n'água; uma borda molhada (luz em cima,
+   sombra embaixo), que dá espessura ao líquido; e um poço de claridade
+   no pé do cartão, onde a água acumularia. */
+:root{
+ --wet1:rgba(255,255,255,.62);  /* cume do reflexo */
+ --wet2:rgba(214,235,255,.36);  /* o azul que a água empresta à luz */
+ --wetrim:rgba(255,255,255,.9);
+ --wetdeep:rgba(60,90,120,.16);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+ --wet1:rgba(255,255,255,.40);
+ --wet2:rgba(150,210,255,.24);
+ --wetrim:rgba(255,255,255,.5);
+ --wetdeep:rgba(0,0,0,.4);
+}}
+:root[data-theme=dark]{
+ --wet1:rgba(255,255,255,.40);
+ --wet2:rgba(150,210,255,.24);
+ --wetrim:rgba(255,255,255,.5);
+ --wetdeep:rgba(0,0,0,.4);
+}
+
+.card,.kpis>.kpi,.hero,.sheet{
+ box-shadow:var(--glassh),
+  inset 0 1px 0 var(--wetrim),
+  inset 0 -20px 30px -24px var(--wetdeep)}
+
+.card::after,.kpis>.kpi::after,.hero::after,.sheet::after{
+ content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;
+ background:
+  linear-gradient(118deg,transparent 14%,var(--wet2) 26%,var(--wet1) 33%,rgba(255,255,255,.06) 37%,var(--wet2) 46%,transparent 62%),
+  radial-gradient(130% 70% at 50% 118%,var(--wet2),transparent 62%);
+ background-size:280% 280%,100% 100%;
+ background-position:120% 0,0 0}
+.hero{position:relative}
+.hero>*,.card>*{position:relative;z-index:2}
+
+@media (prefers-reduced-motion:no-preference){
+ @keyframes agua{0%{background-position:120% 0,0 0}100%{background-position:-40% 0,0 0}}
+ /* só os de cima se movem: animar background-position repinta, e repintar
+    um cartão com backdrop-filter custa caro no iPhone. Os outros ficam com
+    o reflexo parado, que já dá o brilho. */
+ .kpis>.kpi::after,.hero::after{animation:agua 14s cubic-bezier(.5,0,.5,1) infinite;will-change:background-position}
+ .kpis>.kpi:nth-child(2)::after{animation-delay:-4s}
+ .kpis>.kpi:nth-child(3)::after{animation-delay:-8s}
+
+}
+
+/* ---- linha do saldo: na cor do fundo, bolinha branca ----
+   No escuro é literal: linha preta como o fundo, bolinha branca.
+   No claro o fundo é quase branco, então linha e bolinha sumiriam dentro
+   do cartão: lá a linha fica no tom do texto e a bolinha branca ganha um
+   aro escuro para existir. */
+.spark{color:var(--bg)!important}
+.spark path{fill-opacity:.12}
+.spdot{background:#fff!important;box-shadow:0 0 0 5px rgba(255,255,255,.22)!important}
+.sparkw .scur{background:#fff}
+@media (prefers-color-scheme:light){
+ :root:not([data-theme=dark]) .spark{color:var(--ink)!important}
+ :root:not([data-theme=dark]) .spdot{box-shadow:0 0 0 2px var(--ink),0 0 0 6px rgba(0,0,0,.12)!important}
+ :root:not([data-theme=dark]) .sparkw .scur{background:var(--ink)}
+}
+:root[data-theme=light] .spark{color:var(--ink)!important}
+:root[data-theme=light] .spdot{background:#fff!important;box-shadow:0 0 0 2px var(--ink),0 0 0 6px rgba(0,0,0,.12)!important}
+:root[data-theme=light] .sparkw .scur{background:var(--ink)}
+
+/* aparelho antigo sem backdrop-filter: volta ao chapado, sem transparência */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .card,.kpis>.kpi,.hero,.sheet,.side,.swrap>.item{background:var(--card)!important}
+}
 </style>
 </head>
 <body>
@@ -691,7 +851,7 @@ function render(){
  const on=k=>(r.v===k||(k==='more'&&!['home','tx','cards','goals'].includes(r.v)))?'on':'';
  $('#app').className=S.settings.hide?'hid':'';
  document.documentElement.dataset.theme=S.settings.theme==='auto'?'':S.settings.theme;
- $('#app').innerHTML=`<div class="shell"><nav class="side"><h1>💰 Finanças</h1>${NAV.map(n=>`<a href="#/${n[0]}" class="${r.v===n[0]?'on':''}"><span>${n[1]}</span>${n[2]}</a>`).join('')}<div class="sm mut" style="margin-top:auto;padding:10px">v7 · gestos e interação ✨</div></nav><main class="${changed?'anim':''}">${html}</main></div>
+ $('#app').innerHTML=`<div class="shell"><nav class="side"><h1>💰 Finanças</h1>${NAV.map(n=>`<a href="#/${n[0]}" class="${r.v===n[0]?'on':''}"><span>${n[1]}</span>${n[2]}</a>`).join('')}<div class="sm mut" style="margin-top:auto;padding:10px">v8 · água ✨</div></nav><main class="${changed?'anim':''}">${html}</main></div>
  <nav class="bottom">${bottom.map(n=>`<a href="#/${n[0]}" class="${on(n[0])}"><span>${n[1]}</span>${n[2]}</a>`).join('')}</nav><button class="fab" data-act="new-tx" aria-label="Novo lançamento">+</button>`;
  applyAccent();if(changed)postAnim();else{window.scrollTo(0,keep);runOdo(false)}}
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
@@ -819,7 +979,7 @@ function vSettings(){const s=S.settings;
  <div class="card"><h3>💾 Backup e dados</h3><div class="row wrap"><button class="btn" data-act="export">⬇ Exportar backup (JSON)</button><button class="btn" data-act="import-json">⬆ Restaurar backup</button><button class="btn" data-act="csv-all">⬇ Todos os lançamentos (CSV)</button></div><input type="file" id="jsonFile" accept=".json" style="display:none"><p class="sm mut">${USER?'O backup é uma cópia extra, guardada por você. Restaurar um backup substitui os dados da conta na nuvem.':'Faça backup de vez em quando: se o cache do navegador for limpo, os dados somem.'}</p>
  <div class="row wrap"><button class="btn" data-act="demo">Carregar dados de exemplo</button><button class="btn danger" data-act="reset">Apagar tudo</button></div></div>
  <div class="card"><h3>📜 Histórico de alterações</h3><div class="scroll sm">${S.audit.slice(0,100).map(a=>`<div style="padding:4px 0;border-bottom:1px solid var(--line)"><span class="mut">${new Date(a.ts).toLocaleString('pt-BR')}</span> · ${esc(a.msg)}</div>`).join('')||'<div class="mut">Vazio</div>'}</div></div>
- <div class="card"><h3>📲 Instalar como atalho <span class="chip">v7</span></h3><p class="sm">No iPhone: Safari → Compartilhar → <b>Adicionar à Tela de Início</b>. No PC: Chrome/Edge → ícone de instalar na barra de endereço.</p></div>`}
+ <div class="card"><h3>📲 Instalar como atalho <span class="chip">v8</span></h3><p class="sm">No iPhone: Safari → Compartilhar → <b>Adicionar à Tela de Início</b>. No PC: Chrome/Edge → ícone de instalar na barra de endereço.</p></div>`}
 
 /* ---------- Formulários ---------- */
 const catOpts=(kind,sel)=>S.categories.filter(c=>c.kind===kind).map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${c.icon} ${esc(c.name)}</option>`).join('');
